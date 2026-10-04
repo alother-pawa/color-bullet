@@ -29,6 +29,7 @@ public class LevelManager : PersistentSingleton<LevelManager>
         _retryPanel.gameObject.SetActive(false);
         
         _score = 0;
+        OnScoreChanged?.Invoke(_score);
     }
     
     public void PauseLevel()
