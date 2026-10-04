@@ -12,7 +12,7 @@ namespace SerializeReferenceEditor.Editor.ClassReplacer
 	public class SRTypeUpgrader : AssetPostprocessor
 	{
 		private static HashSet<string> _processedAssets = new HashSet<string>();
-		private static HashSet<int> _processingObjects = new HashSet<int>();
+		private static HashSet<EntityId> _processingObjects = new HashSet<EntityId>();
 
 		static SRTypeUpgrader()
 		{
@@ -73,7 +73,7 @@ namespace SerializeReferenceEditor.Editor.ClassReplacer
 			{
 				foreach (var obj in Selection.objects)
 				{
-                    if (_processingObjects.Contains(obj.GetInstanceID()))
+                    if (_processingObjects.Contains(obj.GetEntityId()))
                     	continue;
 
 					ProcessObject(obj);
@@ -86,7 +86,7 @@ namespace SerializeReferenceEditor.Editor.ClassReplacer
 			if (obj == null) 
 				return;
 
-			int instanceId = obj.GetInstanceID();
+			EntityId instanceId = obj.GetEntityId();
 			if (!_processingObjects.Add(instanceId)) 
 				return;
 

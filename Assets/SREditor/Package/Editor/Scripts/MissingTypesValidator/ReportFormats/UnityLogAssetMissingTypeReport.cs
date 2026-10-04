@@ -15,7 +15,7 @@ namespace SerializeReferenceEditor.Editor.MissingTypesValidator.ReportFormats
             => string.Format("Object \"{0}\" (Type: {1}, Instance: {2})",
                 obj.name,
                 obj.GetType().FullName,
-                obj.GetInstanceID());
+                obj.GetEntityId());
 
         protected static string MissingClassFullName(ManagedReferenceMissingType missingType)
             => string.Format("{0}.{1}, {2}", 
