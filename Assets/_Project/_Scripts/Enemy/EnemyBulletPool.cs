@@ -21,7 +21,8 @@ public class EnemyBulletPool : BulletPool<EnemyBullet>
         var bullet = Get();
 
         bullet.OnFire(position, direction);
-            
+        GameEvents.RaiseEnemyFired(position);
+
         _countdownTimer.Start();
     }
 }

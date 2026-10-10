@@ -50,6 +50,9 @@ public class EnemyController : ValidatedMonoBehaviour
     private CountdownTimer _repositionTimer;
     
     private EnemyState_Chase _chaseState;
+
+    /// <summary>The enemy's colour, dropped as a pool when it dies.</summary>
+    public PlayerColor EnemyColor => _deathColor;
     #endregion
     
     #region Unity Callbacks
@@ -223,6 +226,7 @@ public class EnemyController : ValidatedMonoBehaviour
         _colorPoolSpawner.SpawnColorPool(transform.position, _deathColor);
         LevelManager.Instance.AddScore(1);
         DeathAction?.Invoke();
+        GameEvents.RaiseEnemyDied(transform.position, _deathColor);
     }
 
     public void Initialize(PlayerColor color, RuntimeAnimatorController animator)

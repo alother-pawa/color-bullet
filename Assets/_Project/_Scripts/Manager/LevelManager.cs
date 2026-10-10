@@ -30,24 +30,28 @@ public class LevelManager : PersistentSingleton<LevelManager>
         
         _score = 0;
         OnScoreChanged?.Invoke(_score);
+        GameEvents.RaiseLevelChanged(LevelState.Playing);
     }
-    
+
     public void PauseLevel()
     {
         Time.timeScale = 0;
         _pausePanel.gameObject.SetActive(true);
+        GameEvents.RaiseLevelChanged(LevelState.Paused);
     }
-    
+
     public void ResumeLevel()
     {
         Time.timeScale = 1;
         _pausePanel.gameObject.SetActive(false);
         _retryPanel.gameObject.SetActive(false);
+        GameEvents.RaiseLevelChanged(LevelState.Playing);
     }
 
     public void LoseLevel()
     {
         _retryPanel.gameObject.SetActive(true);
+        GameEvents.RaiseLevelChanged(LevelState.Lost);
     }
     
     public void AddScore(int add)

@@ -262,6 +262,7 @@ public class PlayerController : ValidatedMonoBehaviour
         {
             if (_playerColor != PlayerColor.White) BulletUpgradeTimer.Start();
         }
+        var previousColor = _playerColor;
         _playerColor = playerColor;
         _animator.CrossFade("Idle-" + _playerColor, 0f);
 
@@ -283,6 +284,11 @@ public class PlayerController : ValidatedMonoBehaviour
         if (_playerColor != PlayerColor.White)
         {
             BulletUpgradeTimer.Start();
+            GameEvents.RaisePlayerPoweredUp(this, _playerColor);
+        }
+        else if (previousColor != PlayerColor.White)
+        {
+            GameEvents.RaisePlayerPoweredDown(this);
         }
     }
     

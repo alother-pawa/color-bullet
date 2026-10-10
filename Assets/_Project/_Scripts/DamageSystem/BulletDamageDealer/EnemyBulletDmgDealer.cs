@@ -16,5 +16,6 @@ public class EnemyBulletDmgDealer : DamageDealer
         
         receiver.TakeDamage(dmg);
         _hasDealDamge.Add(receiver);
+        GameEvents.RaisePlayerHit(player);
     }
 }

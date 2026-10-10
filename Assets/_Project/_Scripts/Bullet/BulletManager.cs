@@ -48,6 +48,7 @@ public class BulletManager : MonoBehaviour
         
         var bullet = poolDefault.Get();
         bullet.OnFire(position, direction);
+        GameEvents.RaisePlayerFired(BulletType.Default, position, direction);
     }
     
     public void FireShotgun(Vector2 position, Vector2 direction)
@@ -57,6 +58,7 @@ public class BulletManager : MonoBehaviour
         
         var bullet = poolShotgun.Get();
         bullet.OnFire(position, direction);
+        GameEvents.RaisePlayerFired(BulletType.Shotgun, position, direction);
     }
 
     public void ChargeSniper(Vector2 position, Vector2 direction)
@@ -65,6 +67,7 @@ public class BulletManager : MonoBehaviour
         
         _chargePosition = position;
         _chargeDirection = direction;
+        GameEvents.RaiseSniperCharged(position, direction);
     }
     
     public void FireSniper()
@@ -73,6 +76,7 @@ public class BulletManager : MonoBehaviour
         
         var bullet = poolSniper.Get();
         bullet.OnFire(_chargePosition, _chargeDirection);
+        GameEvents.RaisePlayerFired(BulletType.Sniper, _chargePosition, _chargeDirection);
     }
 
     public void ChangeBulletType(BulletType type)
