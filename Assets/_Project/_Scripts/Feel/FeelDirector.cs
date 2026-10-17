@@ -6,9 +6,10 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Presents gameplay events as effects: muzzle sparks, hit sparks and a squash on the enemy hit, a burst and ring in
-/// the enemy's colour when it dies, a charge ring for the sniper, a red flash on the player when hit, a ring when the
-/// player takes on a colour, camera shake, and HUD punches (score on a kill, health bar on a hit).
+/// Presents gameplay events as effects: muzzle flashes, an impact and a squash on the enemy hit, a blast in the
+/// enemy's colour when it dies, a charge ring for the sniper, a crackle and red flash on the player when hit, a ring
+/// when the player takes on a colour, sparks, camera shake, and HUD punches (score on a kill, health bar on a hit).
+/// Frame animations come from Resources/Fx (BDragon1727's effect pack, cut by Tools/ArtGen/build_fx.py).
 /// Holds no game state: each effect starts from the state the game already reached, and with Feel.Enabled off it is
 /// skipped. Effects run on scaled time, so they freeze with the game on pause and game over; leaving play (retry,
 /// game over, scene change) completes them so nothing lingers.
@@ -44,6 +45,7 @@ public class FeelDirector : MonoBehaviour
     private Sprite _dot;
     private Sprite _ring;
     private readonly List<SpriteRenderer> _sprites = new List<SpriteRenderer>();
+    private readonly Dictionary<string, Sprite[]> _frames = new Dictionary<string, Sprite[]>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Create()
@@ -176,14 +178,17 @@ public class FeelDirector : MonoBehaviour
         switch (type)
         {
             case BulletType.Default:
-                Sparks(muzzle, direction, 4, 0.5f, 50f, Color.white);
+                Animate("muzzle-white", muzzle, 0.5f, 0.12f);
+                Sparks(muzzle, direction, 3, 0.5f, 50f, Color.white);
                 break;
             case BulletType.Shotgun:
+                Animate("muzzle-orange", muzzle, 0.9f, 0.15f);
                 Sparks(muzzle, direction, 12, 1.2f, 40f, Tint(PlayerColor.Orange));
                 Shake(0.12f, 0.15f);
                 Punch(_playerModel, _playerModelScale, 0.25f);
                 break;
             case BulletType.Sniper:
+                Animate("muzzle-purple", muzzle, 0.9f, 0.15f);
                 Sparks(muzzle, direction, 8, 1.6f, 12f, Tint(PlayerColor.Purple));
                 Shake(0.18f, 0.2f);
                 Punch(_playerModel, _playerModelScale, 0.3f);
@@ -207,7 +212,8 @@ public class FeelDirector : MonoBehaviour
     private void OnEnemyHit(EnemyController enemy)
     {
         if (!Live || enemy == null) return;
-        Sparks(enemy.transform.position, Vector2.zero, 5, 0.6f, 180f, Tint(enemy.EnemyColor));
+        Animate("hit-" + Key(enemy.EnemyColor), enemy.transform.position, 0.8f, 0.25f);
+        Sparks(enemy.transform.position, Vector2.zero, 4, 0.6f, 180f, Tint(enemy.EnemyColor));
         if (!enemy.gameObject.activeInHierarchy) return; // died of this hit: the death burst takes over
 
         var model = enemy.GetComponentInChildren<SpriteRenderer>();
@@ -220,8 +226,8 @@ public class FeelDirector : MonoBehaviour
     {
         if (!Live) return;
         var tint = Tint(color);
-        Sparks(position, Vector2.zero, 16, 1.3f, 180f, tint);
-        Ring(position, tint, 0.3f, 1.8f, 0.4f, Ease.OutQuad, fadeOut: true);
+        Animate("death-" + Key(color), position, 1.3f, 0.4f);
+        Sparks(position, Vector2.zero, 10, 1.3f, 180f, tint);
         Shake(0.08f, 0.12f);
         if (_score != null) Punch(_score, Vector3.one, 0.3f);
     }
@@ -229,7 +235,8 @@ public class FeelDirector : MonoBehaviour
     private void OnPlayerHit(PlayerController player)
     {
         if (!Live) return;
-        Sparks(player.transform.position, Vector2.zero, 8, 0.8f, 180f, HitFlash);
+        Animate("player-hit", player.transform.position, 1f, 0.3f);
+        Sparks(player.transform.position, Vector2.zero, 6, 0.8f, 180f, HitFlash);
         Shake(0.25f, 0.3f);
         if (_playerSprite != null) Flash(_playerSprite, HitFlash);
         if (_healthBar != null) Punch(_healthBar, Vector3.one, 0.15f);
@@ -238,7 +245,7 @@ public class FeelDirector : MonoBehaviour
     private void OnPlayerPoweredUp(PlayerController player, PlayerColor color)
     {
         if (!Live) return;
-        Ring(player.transform.position, Tint(color), 0.4f, 2.4f, 0.45f, Ease.OutQuad, fadeOut: true);
+        Animate("power-" + Key(color), player.transform.position, 1.5f, 0.45f);
         Punch(_playerModel, _playerModelScale, 0.4f);
     }
 
@@ -249,6 +256,40 @@ public class FeelDirector : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- effect building blocks
+
+    private static string Key(PlayerColor color) => color.ToString().ToLowerInvariant();
+
+    /// <summary>
+    /// Plays a frame animation from Resources/Fx (a strip of square frames) once at a point; a missing strip is
+    /// skipped. Frames are shown evenly over the duration.
+    /// </summary>
+    private void Animate(string name, Vector3 point, float scale, float duration)
+    {
+        var frames = Frames(name);
+        if (frames == null) return;
+        var renderer = TakeSprite(frames[0], Color.white, SparkOrder);
+        renderer.transform.position = point;
+        renderer.transform.localScale = Vector3.one * scale;
+        DOTween.To(() => 0f, t => renderer.sprite = frames[Mathf.Min(frames.Length - 1, (int)(t * frames.Length))],
+                1f, duration)
+            .SetEase(Ease.Linear).SetId(Feel.TweenId)
+            .OnComplete(() => Release(renderer));
+    }
+
+    private Sprite[] Frames(string name)
+    {
+        if (_frames.TryGetValue(name, out var frames)) return frames;
+        var texture = Resources.Load<Texture2D>("Fx/" + name);
+        if (texture != null)
+        {
+            int size = texture.height;
+            frames = new Sprite[texture.width / size];
+            for (int i = 0; i < frames.Length; i++)
+                frames[i] = Sprite.Create(texture, new Rect(i * size, 0, size, size), new Vector2(0.5f, 0.5f), PixelsPerUnit);
+        }
+        _frames[name] = frames;
+        return frames;
+    }
 
     /// <summary>Dots thrown out of a point: along a direction within +-spread degrees, or all around if none.</summary>
     private void Sparks(Vector3 point, Vector2 direction, int count, float reach, float spread, Color color)
