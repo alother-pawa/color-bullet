@@ -19,6 +19,22 @@ public class BulletManager : MonoBehaviour
     public BulletType CurrentBulletType => _currentBulletType;
     public bool CanFire => _canFire;
 
+    /// <summary>
+    /// Reload of the gun: 1 when it can fire, otherwise the progress of the fire-rate wait after the last shot.
+    /// 0 while a sniper shot is still charging (no wait has started yet).
+    /// </summary>
+    public float ReloadProgress
+    {
+        get
+        {
+            if (_canFire) return 1f;
+            if (_defaultFireRateTimer is { IsRunning: true }) return _defaultFireRateTimer.Process();
+            if (_shotgunFireRateTimer is { IsRunning: true }) return _shotgunFireRateTimer.Process();
+            if (_sniperFireRateTimer is { IsRunning: true }) return _sniperFireRateTimer.Process();
+            return 0f;
+        }
+    }
+
     private Vector2 _chargePosition;
     private Vector2 _chargeDirection;
 

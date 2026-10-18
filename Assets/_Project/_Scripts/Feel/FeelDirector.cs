@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -7,19 +8,18 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Presents gameplay events as effects: muzzle flashes, an impact and a squash on the enemy hit, a blast in the
-/// enemy's colour when it dies, a charge ring for the sniper, a crackle and red flash on the player when hit, a ring
+/// enemy's colour when it dies, a crackle and red flash on the player when hit, a ring
 /// when the player takes on a colour, sparks, camera shake, and HUD punches (score on a kill, health bar on a hit).
 /// Frame animations come from Resources/Fx (BDragon1727's effect pack, cut by Tools/ArtGen/build_fx.py).
 /// Holds no game state: each effect starts from the state the game already reached, and with Feel.Enabled off it is
 /// skipped. Effects run on scaled time, so they freeze with the game on pause and game over; leaving play (retry,
 /// game over, scene change) completes them so nothing lingers.
 /// Lives for the whole session next to SoundDirector and binds to each scene as it loads, adding the button and
-/// panel feel to its UI.
+/// panel feel to its UI and the player's WeaponIndicator (reload and sniper charge, shown in both modes).
 /// </summary>
 public class FeelDirector : MonoBehaviour
 {
     private const int PixelsPerUnit = 16;
-    private const float SniperChargeSeconds = 1.5f;
     private static readonly string[] PanelNames = { "MainMenu", "BulletMenu", "PausePanel", "RetryPanel" };
 
     // Sorting (Default layer; the HUD canvas is on the UI layer above): floor -10, colour pools -1, characters and
@@ -44,6 +44,7 @@ public class FeelDirector : MonoBehaviour
 
     private Sprite _dot;
     private Sprite _ring;
+    private Sprite _pixel;
     private readonly List<SpriteRenderer> _sprites = new List<SpriteRenderer>();
     private readonly Dictionary<string, Sprite[]> _frames = new Dictionary<string, Sprite[]>();
 
@@ -69,6 +70,7 @@ public class FeelDirector : MonoBehaviour
         // A kill runs about 40 tweens (16 sparks and a ring); room for many overlapping without DOTween resizing.
         DOTween.SetTweensCapacity(800, 200);
         _dot = MakeSprite(3, (x, y, c) => true);
+        _pixel = MakeSprite(1, (x, y, c) => true);
         _ring = MakeSprite(24, (x, y, c) =>
         {
             float d = Vector2.Distance(new Vector2(x, y), new Vector2(c, c));
@@ -81,7 +83,6 @@ public class FeelDirector : MonoBehaviour
         SceneManager.sceneLoaded += OnSceneLoaded;
         CinemachineCore.CameraUpdatedEvent.AddListener(OnCameraUpdated);
         GameEvents.PlayerFired += OnPlayerFired;
-        GameEvents.SniperCharged += OnSniperCharged;
         GameEvents.EnemyFired += OnEnemyFired;
         GameEvents.EnemyHit += OnEnemyHit;
         GameEvents.EnemyDied += OnEnemyDied;
@@ -96,7 +97,6 @@ public class FeelDirector : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
         CinemachineCore.CameraUpdatedEvent.RemoveListener(OnCameraUpdated);
         GameEvents.PlayerFired -= OnPlayerFired;
-        GameEvents.SniperCharged -= OnSniperCharged;
         GameEvents.EnemyFired -= OnEnemyFired;
         GameEvents.EnemyHit -= OnEnemyHit;
         GameEvents.EnemyDied -= OnEnemyDied;
@@ -127,6 +127,9 @@ public class FeelDirector : MonoBehaviour
             var player = root.GetComponentInChildren<PlayerController>(true);
             if (player != null && _playerSprite == null)
             {
+                var gun = scene.GetRootGameObjects()
+                    .Select(r => r.GetComponentInChildren<BulletManager>(true)).FirstOrDefault(g => g != null);
+                if (gun != null) WeaponIndicator.Create(player, gun, _pixel, _ring);
                 _playerSprite = player.GetComponentInChildren<SpriteRenderer>(true);
                 _playerModel = _playerSprite != null ? _playerSprite.transform : null;
                 if (_playerModel != null) _playerModelScale = _playerModel.localScale;
@@ -194,13 +197,6 @@ public class FeelDirector : MonoBehaviour
                 Punch(_playerModel, _playerModelScale, 0.3f);
                 break;
         }
-    }
-
-    private void OnSniperCharged(Vector2 position, Vector2 direction)
-    {
-        if (!Live) return;
-        // Closes in on the player over the charge; the shot fires when the charge ends.
-        Ring(position, Tint(PlayerColor.Purple), 2.2f, 0.4f, SniperChargeSeconds, Ease.InQuad, fadeOut: false);
     }
 
     private void OnEnemyFired(Vector3 position)

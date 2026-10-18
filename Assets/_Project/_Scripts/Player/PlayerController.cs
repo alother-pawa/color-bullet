@@ -43,7 +43,13 @@ public class PlayerController : ValidatedMonoBehaviour
     private bool _wantFire;
     
     private bool _getKnockBack = false;
-    
+
+    public PlayerColor CurrentColor => _playerColor;
+    /// <summary>True while a sniper shot charges (the player stands still until it fires).</summary>
+    public bool IsCharging => _chargeTimer is { IsRunning: true };
+    /// <summary>Charge of the current sniper shot, 0 just started .. 1 firing.</summary>
+    public float ChargeProgress => _chargeTimer?.Process() ?? 0f;
+
     #region Unity Callbacks
     private void OnEnable()
     {
