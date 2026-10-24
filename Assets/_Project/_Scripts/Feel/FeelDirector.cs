@@ -15,11 +15,10 @@ using UnityEngine.UI;
 /// skipped. Effects run on scaled time, so they freeze with the game on pause and game over; leaving play (retry,
 /// game over, scene change) completes them so nothing lingers.
 /// Lives for the whole session next to SoundDirector and binds to each scene as it loads, adding the button and
-/// panel feel to its UI and the player's WeaponIndicator (reload and sniper charge, shown in both modes).
+/// panel feel to its UI, the player's WeaponIndicator and the enemies' EnemyHealthBar (both shown in both modes).
 /// </summary>
 public class FeelDirector : MonoBehaviour
 {
-    private const int PixelsPerUnit = 16;
     private static readonly string[] PanelNames = { "MainMenu", "BulletMenu", "PausePanel", "RetryPanel" };
 
     // Sorting (Default layer; the HUD canvas is on the UI layer above): floor -10, colour pools -1, characters and
@@ -42,9 +41,6 @@ public class FeelDirector : MonoBehaviour
     private float _shakeDuration;
     private float _shakeStrength;
 
-    private Sprite _dot;
-    private Sprite _ring;
-    private Sprite _pixel;
     private readonly List<SpriteRenderer> _sprites = new List<SpriteRenderer>();
     private readonly Dictionary<string, Sprite[]> _frames = new Dictionary<string, Sprite[]>();
 
@@ -70,13 +66,6 @@ public class FeelDirector : MonoBehaviour
     {
         // A kill runs about 40 tweens (16 sparks and a ring); room for many overlapping without DOTween resizing.
         DOTween.SetTweensCapacity(800, 200);
-        _dot = MakeSprite(3, (x, y, c) => true);
-        _pixel = MakeSprite(1, (x, y, c) => true);
-        _ring = MakeSprite(24, (x, y, c) =>
-        {
-            float d = Vector2.Distance(new Vector2(x, y), new Vector2(c, c));
-            return d <= c + 0.5f && d >= c - 1.5f;
-        });
     }
 
     private void OnEnable()
@@ -132,7 +121,7 @@ public class FeelDirector : MonoBehaviour
             {
                 var gun = scene.GetRootGameObjects()
                     .Select(r => r.GetComponentInChildren<BulletManager>(true)).FirstOrDefault(g => g != null);
-                if (gun != null) WeaponIndicator.Create(player, gun, _pixel, _ring);
+                if (gun != null) WeaponIndicator.Create(player, gun);
                 _playerSprite = player.GetComponentInChildren<SpriteRenderer>(true);
                 _playerModel = _playerSprite != null ? _playerSprite.transform : null;
                 if (_playerModel != null) _playerModelScale = _playerModel.localScale;
@@ -142,6 +131,10 @@ public class FeelDirector : MonoBehaviour
             if (score != null) _score = score.transform;
             var health = root.GetComponentInChildren<HealthBar>(true);
             if (health != null) _healthBar = health.transform;
+
+            // Every enemy (the pool's template and any clone already made) shows its health once hurt.
+            foreach (var enemy in root.GetComponentsInChildren<EnemyController>(true))
+                if (enemy.GetComponent<EnemyHealthBar>() == null) enemy.gameObject.AddComponent<EnemyHealthBar>();
 
             foreach (var button in root.GetComponentsInChildren<Button>(true))
                 if (button.GetComponent<ButtonFeel>() == null) button.gameObject.AddComponent<ButtonFeel>();
@@ -298,7 +291,7 @@ public class FeelDirector : MonoBehaviour
             int size = texture.height;
             frames = new Sprite[texture.width / size];
             for (int i = 0; i < frames.Length; i++)
-                frames[i] = Sprite.Create(texture, new Rect(i * size, 0, size, size), new Vector2(0.5f, 0.5f), PixelsPerUnit);
+                frames[i] = Sprite.Create(texture, new Rect(i * size, 0, size, size), new Vector2(0.5f, 0.5f), PixelArt.PixelsPerUnit);
         }
         _frames[name] = frames;
         return frames;
@@ -310,7 +303,7 @@ public class FeelDirector : MonoBehaviour
         float baseAngle = direction == Vector2.zero ? 0f : Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         for (int i = 0; i < count; i++)
         {
-            var spark = TakeSprite(_dot, color, SparkOrder);
+            var spark = TakeSprite(PixelArt.Dot, color, SparkOrder);
             spark.transform.position = point;
             float angle = (baseAngle + Random.Range(-spread, spread)) * Mathf.Deg2Rad;
             var target = point + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * (reach * Random.Range(0.5f, 1f));
@@ -325,7 +318,7 @@ public class FeelDirector : MonoBehaviour
 
     private void Ring(Vector3 point, Color color, float from, float to, float duration, Ease ease, bool fadeOut)
     {
-        var ring = TakeSprite(_ring, color, RingOrder);
+        var ring = TakeSprite(PixelArt.Ring, color, RingOrder);
         ring.transform.position = point;
         ring.transform.localScale = Vector3.one * from;
         var sequence = DOTween.Sequence().SetId(Feel.TweenId)
@@ -385,20 +378,4 @@ public class FeelDirector : MonoBehaviour
     }
 
     private static void Release(SpriteRenderer renderer) => renderer.gameObject.SetActive(false);
-
-    /// <summary>Builds a white point-filtered sprite of size x size pixels; the predicate chooses the opaque pixels.</summary>
-    private static Sprite MakeSprite(int size, System.Func<int, int, float, bool> opaque)
-    {
-        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
-        {
-            filterMode = FilterMode.Point,
-            wrapMode = TextureWrapMode.Clamp,
-        };
-        float centre = (size - 1) / 2f;
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-                texture.SetPixel(x, y, opaque(x, y, centre) ? Color.white : Color.clear);
-        texture.Apply();
-        return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), PixelsPerUnit);
-    }
 }

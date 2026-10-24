@@ -11,10 +11,9 @@ using UnityEngine;
 /// </summary>
 public class WeaponIndicator : MonoBehaviour
 {
-    private const int PixelsPerUnit = 16;
     private const int Order = 20; // above characters and effects
     private const float BarWidth = 1f;
-    private const float BarHeight = 2f / PixelsPerUnit;
+    private const float BarHeight = 2f / PixelArt.PixelsPerUnit;
     private const float BarOffset = -0.75f;
     private const float RingFrom = 2.2f;
     private const float RingTo = 0.6f;
@@ -28,28 +27,19 @@ public class WeaponIndicator : MonoBehaviour
     private float _lastProgress = 1f;
     private float _readyBlink;
 
-    public static WeaponIndicator Create(PlayerController player, BulletManager gun, Sprite pixel, Sprite ring)
+    public static WeaponIndicator Create(PlayerController player, BulletManager gun)
     {
         var indicator = new GameObject("WeaponIndicator").AddComponent<WeaponIndicator>();
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(indicator.gameObject, player.gameObject.scene);
         indicator._player = player;
         indicator._gun = gun;
-        indicator._back = indicator.Part("Back", pixel, Order);
-        indicator._fill = indicator.Part("Fill", pixel, Order + 1);
-        indicator._ring = indicator.Part("Ring", ring, Order);
-        indicator._back.transform.localScale = new Vector3(BarWidth, BarHeight, 1f) * PixelsPerUnit;
+        indicator._back = PixelArt.Part(indicator.transform, "Back", PixelArt.Pixel, Order);
+        indicator._fill = PixelArt.Part(indicator.transform, "Fill", PixelArt.Pixel, Order + 1);
+        indicator._ring = PixelArt.Part(indicator.transform, "Ring", PixelArt.Ring, Order);
+        PixelArt.Fill(indicator._back, new Vector2(0f, BarOffset), BarWidth, BarHeight, 1f);
         indicator._back.color = BarBack;
         indicator.LateUpdate();
         return indicator;
-    }
-
-    private SpriteRenderer Part(string name, Sprite sprite, int order)
-    {
-        var part = new GameObject(name).AddComponent<SpriteRenderer>();
-        part.transform.SetParent(transform, false);
-        part.sprite = sprite;
-        part.sortingOrder = order;
-        return part;
     }
 
     private void LateUpdate()
@@ -82,10 +72,7 @@ public class WeaponIndicator : MonoBehaviour
         _back.enabled = _fill.enabled = showBar;
         if (!showBar) return;
 
-        float fill = blinking ? 1f : Mathf.Clamp01(progress);
-        _back.transform.localPosition = new Vector3(0f, BarOffset, 0f);
-        _fill.transform.localScale = new Vector3(BarWidth * fill, BarHeight, 1f) * PixelsPerUnit;
-        _fill.transform.localPosition = new Vector3((fill - 1f) * BarWidth / 2f, BarOffset, 0f);
+        PixelArt.Fill(_fill, new Vector2(0f, BarOffset), BarWidth, BarHeight, blinking ? 1f : Mathf.Clamp01(progress));
         _fill.color = blinking ? ReadyColor : FeelDirector.Tint(_player.CurrentColor);
     }
 }

@@ -11,6 +11,9 @@ public class DamageReceiver : MonoBehaviour
     
     public Action DeathAction;
 
+    public float CurrentHP => _currentHP;
+    public float MaxHP => _maxHP;
+
     protected virtual void OnEnable()
     {
         _currentHP = _maxHP;
