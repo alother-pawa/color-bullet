@@ -90,9 +90,10 @@ public abstract class PoolerBase<T> : MonoBehaviour where T : MonoBehaviour
     /// </summary>
     protected void Return(T obj)
     {
+        // Only an object that is out of the pool goes back, so a repeated return never lists it twice.
+        if (!_activePool.Remove(obj)) return;
         obj.gameObject.SetActive(false);
         Pool.Add(obj);
-        _activePool.Remove(obj);
     }
 
     public void ResetPool()

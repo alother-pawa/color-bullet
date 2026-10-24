@@ -13,10 +13,10 @@ public abstract class BulletPool<T> : PoolerBase<T> where T : Bullet
     
     protected override void Initialize(T obj)
     {
-        obj.OnDespawn += () => Return(obj);
     }
-    
+
     protected override void GetSetup(T obj)
     {
+        obj.OnDespawn += () => Return(obj);
     }
 }

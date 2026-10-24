@@ -17,11 +17,16 @@ public abstract class Bullet : ValidatedMonoBehaviour
     protected Vector2 direction;
     private CountdownTimer _despawnTimer;
 
+    protected Animator Animator => _animator;
+
     protected virtual void Awake()
     {
         _despawnTimer = new CountdownTimer(info.duration);
-        _despawnTimer.OnTimerStop += Despawn;
+        _despawnTimer.OnTimerStop += OnLifetimeEnd;
     }
+
+    /// <summary>Called when the bullet's flight time (Info.duration) runs out. Despawns by default.</summary>
+    protected virtual void OnLifetimeEnd() => Despawn();
 
     protected void Update()
     {
@@ -52,7 +57,7 @@ public abstract class Bullet : ValidatedMonoBehaviour
     protected void Despawn()
     {
         _isFlying = false;
+        _despawnTimer?.Pause(); // stop the flight clock without raising OnLifetimeEnd
         OnDespawn?.Invoke();
-        _despawnTimer?.Stop();
     }
 }
