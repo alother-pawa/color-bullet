@@ -29,6 +29,8 @@ public static class GameEvents
     /// <summary>Player went back to White from a colour.</summary>
     public static event Action<PlayerController> PlayerPoweredDown;
     public static event Action<LevelState> LevelChanged;
+    /// <summary>A grenade exploded: centre and blast radius (enemies inside were already hit).</summary>
+    public static event Action<Vector2, float> GrenadeExploded;
 
     public static void RaisePlayerFired(BulletType type, Vector2 position, Vector2 direction) => PlayerFired?.Invoke(type, position, direction);
     public static void RaiseSniperCharged(Vector2 position, Vector2 direction) => SniperCharged?.Invoke(position, direction);
@@ -39,4 +41,5 @@ public static class GameEvents
     public static void RaisePlayerPoweredUp(PlayerController player, PlayerColor color) => PlayerPoweredUp?.Invoke(player, color);
     public static void RaisePlayerPoweredDown(PlayerController player) => PlayerPoweredDown?.Invoke(player);
     public static void RaiseLevelChanged(LevelState state) => LevelChanged?.Invoke(state);
+    public static void RaiseGrenadeExploded(Vector2 centre, float radius) => GrenadeExploded?.Invoke(centre, radius);
 }

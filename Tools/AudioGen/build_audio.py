@@ -10,6 +10,7 @@ byte-identical on every run). A replacement keeps the file name (and Unity GUID)
   music-game          gameplay theme, seamless loop (16 bars, 140 bpm, E minor, drums)
   sfx-shoot           default bullet              sfx-shotgun        shotgun blast
   sfx-sniper-charge   sniper charge starts        sfx-sniper         sniper shot
+  sfx-grenade         grenade launched            sfx-grenade-blast  grenade explodes
   sfx-enemy-shoot     enemy bullet                sfx-enemy-hit-1..3 enemy takes a hit
   sfx-enemy-die-1..3  enemy dies                  sfx-player-hit     player takes a hit
   sfx-powerup         colour pool picked up       sfx-powerdown      colour upgrade runs out
@@ -34,6 +35,8 @@ EFFECTS = {
     "sfx-shotgun": "HeavyShot_01",
     "sfx-sniper-charge": "ElectroZap",
     "sfx-sniper": "HeavyZap",
+    "sfx-grenade": "ZapLauncher_01",
+    "sfx-grenade-blast": "GravityBomb_01",
     "sfx-enemy-shoot": "Shoot_03",
     "sfx-enemy-hit-1": "SmallImpact_01",
     "sfx-enemy-hit-2": "SmallImpact_02",

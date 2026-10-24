@@ -145,13 +145,16 @@ public class PlayerController : ValidatedMonoBehaviour
         var fireDefaultState = new PlayerState_FireDefault(this, _animator);
         var fireShotgunState = new PlayerState_FireShotgun(this, _animator);
         var fireSniperState = new PlayerState_FireSniper(this, _animator);
+        var fireGrenadeState = new PlayerState_FireGrenade(this, _animator);
         var knockBackState = new PlayerState_KnockBack(this, _animator);
         
         Any(fireDefaultState, new FuncPredicate(PredicateForDefault));
         Any(fireShotgunState, new FuncPredicate(PredicateForShotgun));
         Any(fireSniperState, new FuncPredicate(PredicateForSniper));
+        Any(fireGrenadeState, new FuncPredicate(PredicateForGrenade));
         
         At(fireDefaultState, locomotionState, new FuncPredicate(() => !_bulletManager.CanFire || !_wantFire));
+        At(fireGrenadeState, locomotionState, new FuncPredicate(() => !_bulletManager.CanFire || !_wantFire));
         
         At(fireShotgunState, locomotionState, new FuncPredicate(() => _knockBackTimer.IsFinished));
         
@@ -179,6 +182,12 @@ public class PlayerController : ValidatedMonoBehaviour
         return _bulletManager.CanFire && _wantFire;
     }
     
+    private bool PredicateForGrenade()
+    {
+        if (_bulletManager.CurrentBulletType != BulletType.Grenade) return false;
+        return _bulletManager.CanFire && _wantFire;
+    }
+
     private bool PredicateForSniper()
     {
         if (_bulletManager.CurrentBulletType != BulletType.Sniper) return false;
@@ -251,6 +260,11 @@ public class PlayerController : ValidatedMonoBehaviour
         _knockBackDirection = -_lookDirection.normalized;
     }
 
+    public void HandleOnFireGrenade()
+    {
+        _bulletManager.FireGrenade(transform.position, _lookDirection);
+    }
+
     public void HandleOnChargeSniper()
     {
         _chargeTimer.Start();
@@ -282,6 +296,9 @@ public class PlayerController : ValidatedMonoBehaviour
                 break;
             case PlayerColor.Purple:
                 _bulletManager.ChangeBulletType(BulletType.Sniper);
+                break;
+            case PlayerColor.Red:
+                _bulletManager.ChangeBulletType(BulletType.Grenade);
                 break;
             default:
                 throw new ArgumentOutOfRangeException();
@@ -328,4 +345,5 @@ public enum PlayerColor
     White,
     Orange,
     Purple,
+    Red,
 }

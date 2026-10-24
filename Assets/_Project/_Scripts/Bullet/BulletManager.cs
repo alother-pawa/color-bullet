@@ -6,10 +6,12 @@ public class BulletManager : MonoBehaviour
     [SerializeField] private BulletPool_Default poolDefault;
     [SerializeField] private BulletPool_Shotgun poolShotgun;
     [SerializeField] private BulletPool_Sniper poolSniper;
+    [SerializeField] private BulletPool_Grenade poolGrenade;
     
     private CountdownTimer _defaultFireRateTimer;
     private CountdownTimer _shotgunFireRateTimer;
     private CountdownTimer _sniperFireRateTimer;
+    private CountdownTimer _grenadeFireRateTimer;
 
     [SerializeField] private BulletType _currentBulletType = BulletType.Default;
     private CountdownTimer _defaultTimer;
@@ -31,6 +33,7 @@ public class BulletManager : MonoBehaviour
             if (_defaultFireRateTimer is { IsRunning: true }) return _defaultFireRateTimer.Process();
             if (_shotgunFireRateTimer is { IsRunning: true }) return _shotgunFireRateTimer.Process();
             if (_sniperFireRateTimer is { IsRunning: true }) return _sniperFireRateTimer.Process();
+            if (_grenadeFireRateTimer is { IsRunning: true }) return _grenadeFireRateTimer.Process();
             return 0f;
         }
     }
@@ -48,6 +51,9 @@ public class BulletManager : MonoBehaviour
         
         _sniperFireRateTimer = new CountdownTimer(poolSniper.Info.fireRate);
         _sniperFireRateTimer.OnTimerStop += () => _canFire = true;
+
+        _grenadeFireRateTimer = new CountdownTimer(poolGrenade.Info.fireRate);
+        _grenadeFireRateTimer.OnTimerStop += () => _canFire = true;
     }
 
     private void Update()
@@ -55,6 +61,7 @@ public class BulletManager : MonoBehaviour
         _defaultFireRateTimer.Tick(Time.deltaTime);
         _shotgunFireRateTimer.Tick(Time.deltaTime);
         _sniperFireRateTimer.Tick(Time.deltaTime);
+        _grenadeFireRateTimer.Tick(Time.deltaTime);
     }
     
     public void FireDefault(Vector2 position, Vector2 direction)
@@ -95,6 +102,16 @@ public class BulletManager : MonoBehaviour
         GameEvents.RaisePlayerFired(BulletType.Sniper, _chargePosition, _chargeDirection);
     }
 
+    public void FireGrenade(Vector2 position, Vector2 direction)
+    {
+        _canFire = false;
+        _grenadeFireRateTimer.Start();
+
+        var bullet = poolGrenade.Get();
+        bullet.OnFire(position, direction);
+        GameEvents.RaisePlayerFired(BulletType.Grenade, position, direction);
+    }
+
     public void ChangeBulletType(BulletType type)
     {
         _currentBulletType = type;
@@ -105,6 +122,7 @@ public class BulletManager : MonoBehaviour
         poolDefault.ResetPool();
         poolShotgun.ResetPool();
         poolSniper.ResetPool();
+        poolGrenade.ResetPool();
     }
 }
 
@@ -113,4 +131,5 @@ public enum BulletType
     Default,
     Shotgun,
     Sniper,
+    Grenade,
 }

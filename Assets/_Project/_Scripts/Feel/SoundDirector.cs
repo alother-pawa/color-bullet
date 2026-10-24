@@ -22,7 +22,7 @@ public class SoundDirector : MonoBehaviour
     private Scene _boundScene;
 
     private AudioClip _menuTheme, _gameTheme;
-    private AudioClip _shoot, _shotgun, _sniperCharge, _sniper, _enemyShoot, _playerHit;
+    private AudioClip _shoot, _shotgun, _sniperCharge, _sniper, _grenade, _grenadeBlast, _enemyShoot, _playerHit;
     private AudioClip _powerUp, _powerDown, _gameOver, _click;
     private AudioClip[] _enemyHit, _enemyDie;
 
@@ -38,6 +38,8 @@ public class SoundDirector : MonoBehaviour
         _shotgun = Load("sfx-shotgun");
         _sniperCharge = Load("sfx-sniper-charge");
         _sniper = Load("sfx-sniper");
+        _grenade = Load("sfx-grenade");
+        _grenadeBlast = Load("sfx-grenade-blast");
         _enemyShoot = Load("sfx-enemy-shoot");
         _enemyHit = new[] { Load("sfx-enemy-hit-1"), Load("sfx-enemy-hit-2"), Load("sfx-enemy-hit-3") };
         _enemyDie = new[] { Load("sfx-enemy-die-1"), Load("sfx-enemy-die-2"), Load("sfx-enemy-die-3") };
@@ -60,6 +62,7 @@ public class SoundDirector : MonoBehaviour
         GameEvents.PlayerPoweredUp += OnPlayerPoweredUp;
         GameEvents.PlayerPoweredDown += OnPlayerPoweredDown;
         GameEvents.LevelChanged += OnLevelChanged;
+        GameEvents.GrenadeExploded += OnGrenadeExploded;
     }
 
     private void OnDisable()
@@ -74,6 +77,7 @@ public class SoundDirector : MonoBehaviour
         GameEvents.PlayerPoweredUp -= OnPlayerPoweredUp;
         GameEvents.PlayerPoweredDown -= OnPlayerPoweredDown;
         GameEvents.LevelChanged -= OnLevelChanged;
+        GameEvents.GrenadeExploded -= OnGrenadeExploded;
     }
 
     private void Start() => Bind(SceneManager.GetActiveScene());
@@ -118,9 +122,11 @@ public class SoundDirector : MonoBehaviour
             case BulletType.Default: Play(_shoot, 0.45f, 0.08f); break;
             case BulletType.Shotgun: Play(_shotgun, 0.8f, 0.05f); break;
             case BulletType.Sniper: Play(_sniper, 0.8f); break;
+            case BulletType.Grenade: Play(_grenade, 0.6f, 0.05f); break;
         }
     }
 
+    private void OnGrenadeExploded(Vector2 centre, float radius) => Play(_grenadeBlast, 0.9f, 0.05f);
     private void OnSniperCharged(Vector2 position, Vector2 direction) => Play(_sniperCharge, 0.6f);
     private void OnEnemyFired(Vector3 position) => Play(_enemyShoot, 0.2f, 0.1f);
     private void OnEnemyHit(EnemyController enemy) => Play(Pick(_enemyHit), 0.6f, 0.08f);

@@ -3,7 +3,7 @@
 Usage: python build_fx.py <pack dir> <output dir>      (output: Assets/Resources/Fx)
 Each effect is a horizontal strip of 32x32 frames, <effect>-<colour>.png; FeelDirector slices it by height.
 The pack's sheets are 20x16 cells of 32 px; an effect is a run of frames on one row. Its "Red" sheet stands for the
-game's orange, "Yellow" for the white player's plain gun.
+game's red, "Yellow" for its orange and for the white player's plain gun.
 """
 import sys
 from pathlib import Path
@@ -12,7 +12,7 @@ from PIL import Image
 
 CELL = 32
 SHEET = "{} Effect Bullet Impact Explosion 32x32.png"
-COLOURS = {"orange": "Red", "purple": "Purple"}
+COLOURS = {"orange": "Yellow", "purple": "Purple", "red": "Red"}
 
 # effect -> (row, first column, frames)
 EFFECTS = {

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Presents gameplay events as effects: muzzle flashes, an impact and a squash on the enemy hit, a blast in the
-/// enemy's colour when it dies, a crackle and red flash on the player when hit, a ring
+/// enemy's colour when it dies, a grenade blast, a crackle and red flash on the player when hit, a ring
 /// when the player takes on a colour, sparks, camera shake, and HUD punches (score on a kill, health bar on a hit).
 /// Frame animations come from Resources/Fx (BDragon1727's effect pack, cut by Tools/ArtGen/build_fx.py).
 /// Holds no game state: each effect starts from the state the game already reached, and with Feel.Enabled off it is
@@ -62,6 +62,7 @@ public class FeelDirector : MonoBehaviour
     {
         PlayerColor.Orange => new Color(0.98f, 0.55f, 0.2f),
         PlayerColor.Purple => new Color(0.7f, 0.42f, 0.95f),
+        PlayerColor.Red => new Color(0.93f, 0.27f, 0.27f),
         _ => Color.white,
     };
 
@@ -90,6 +91,7 @@ public class FeelDirector : MonoBehaviour
         GameEvents.PlayerPoweredUp += OnPlayerPoweredUp;
         GameEvents.PlayerPoweredDown += OnPlayerPoweredDown;
         GameEvents.LevelChanged += OnLevelChanged;
+        GameEvents.GrenadeExploded += OnGrenadeExploded;
     }
 
     private void OnDisable()
@@ -104,6 +106,7 @@ public class FeelDirector : MonoBehaviour
         GameEvents.PlayerPoweredUp -= OnPlayerPoweredUp;
         GameEvents.PlayerPoweredDown -= OnPlayerPoweredDown;
         GameEvents.LevelChanged -= OnLevelChanged;
+        GameEvents.GrenadeExploded -= OnGrenadeExploded;
     }
 
     private void Start() => Bind(SceneManager.GetActiveScene());
@@ -196,7 +199,21 @@ public class FeelDirector : MonoBehaviour
                 Shake(0.18f, 0.2f);
                 Punch(_playerModel, _playerModelScale, 0.3f);
                 break;
+            case BulletType.Grenade:
+                Animate("muzzle-red", muzzle, 0.8f, 0.15f);
+                Sparks(muzzle, direction, 5, 0.8f, 30f, Tint(PlayerColor.Red));
+                Punch(_playerModel, _playerModelScale, 0.2f);
+                break;
         }
+    }
+
+    private void OnGrenadeExploded(Vector2 centre, float radius)
+    {
+        if (!Live) return;
+        // The blast frame (32 px at 16 px per unit) is 2 units across; scaled by the radius it covers the blast.
+        Animate("death-red", centre, radius, 0.4f);
+        Sparks(centre, Vector2.zero, 14, radius, 180f, Tint(PlayerColor.Red));
+        Shake(0.2f, 0.25f);
     }
 
     private void OnEnemyFired(Vector3 position)

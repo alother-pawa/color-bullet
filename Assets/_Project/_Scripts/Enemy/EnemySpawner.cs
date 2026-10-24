@@ -85,14 +85,15 @@ public class EnemySpawner : PoolerBase<EnemyController>
 
     private RuntimeAnimatorController GetCloseRangeAnimator(PlayerColor color)
     {
-        if (_animators == null || _animators.Count < 2) return null;
-
-        return color switch
+        // Listed in colour order: Orange, Purple, Red.
+        int index = color switch
         {
-            PlayerColor.Orange => _animators[0],
-            PlayerColor.Purple => _animators[1],
-            _ => null
+            PlayerColor.Orange => 0,
+            PlayerColor.Purple => 1,
+            PlayerColor.Red => 2,
+            _ => -1
         };
+        return _animators != null && index >= 0 && index < _animators.Count ? _animators[index] : null;
     }
     
     public void AddWaveSize(int amount)
