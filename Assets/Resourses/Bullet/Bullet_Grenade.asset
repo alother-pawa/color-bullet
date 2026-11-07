@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BulletInfo
   bulletName: Bullet_Grenade
   flySpeed: 10
-  duration: 0.5
+  duration: 0.85
   fireRate: 1
   damage: 2

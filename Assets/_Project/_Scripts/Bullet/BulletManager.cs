@@ -102,14 +102,15 @@ public class BulletManager : MonoBehaviour
         GameEvents.RaisePlayerFired(BulletType.Sniper, _chargePosition, _chargeDirection);
     }
 
-    public void FireGrenade(Vector2 position, Vector2 direction)
+    /// <summary>Lobs a grenade from a position to an aimed point (it lands there, within its range).</summary>
+    public void FireGrenade(Vector2 position, Vector2 aim)
     {
         _canFire = false;
         _grenadeFireRateTimer.Start();
 
         var bullet = poolGrenade.Get();
-        bullet.OnFire(position, direction);
-        GameEvents.RaisePlayerFired(BulletType.Grenade, position, direction);
+        bullet.Launch(position, aim);
+        GameEvents.RaisePlayerFired(BulletType.Grenade, position, (aim - position).normalized);
     }
 
     public void ChangeBulletType(BulletType type)

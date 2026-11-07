@@ -32,6 +32,7 @@ public class PlayerController : ValidatedMonoBehaviour
     
     private Vector2 _moveDirection;
     private Vector2 _lookDirection;
+    private Vector2 _aimPoint;
     
     private CountdownTimer _knockBackTimer;
     private CountdownTimer _chargeTimer;
@@ -202,6 +203,7 @@ public class PlayerController : ValidatedMonoBehaviour
         _moveDirection = _inputReader.Direction;
         var mousePosition = _camera.ScreenToWorldPoint(_inputReader.MousePosition);
         mousePosition.z = 0;
+        _aimPoint = mousePosition;
         _lookDirection = (mousePosition - transform.position).normalized;
     }
     
@@ -262,7 +264,7 @@ public class PlayerController : ValidatedMonoBehaviour
 
     public void HandleOnFireGrenade()
     {
-        _bulletManager.FireGrenade(transform.position, _lookDirection);
+        _bulletManager.FireGrenade(transform.position, _aimPoint);
     }
 
     public void HandleOnChargeSniper()
