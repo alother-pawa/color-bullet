@@ -188,6 +188,7 @@ public class FeelDirector : MonoBehaviour
                 break;
             case BulletType.Sniper:
                 Animate("muzzle-purple", muzzle, 0.9f, 0.15f);
+                Tracer(muzzle, direction, Tint(PlayerColor.Purple));
                 Sparks(muzzle, direction, 8, 1.6f, 12f, Tint(PlayerColor.Purple));
                 Shake(0.18f, 0.2f);
                 Punch(_playerModel, _playerModelScale, 0.3f);
@@ -314,6 +315,24 @@ public class FeelDirector : MonoBehaviour
                 .Insert(duration * 0.5f, spark.DOFade(0f, duration * 0.5f))
                 .OnComplete(() => Release(spark));
         }
+    }
+
+    /// <summary>
+    /// A shot's path drawn as a long line from the muzzle that thins and fades out: the sniper round itself is too fast
+    /// to read, the line shows where it went (it pierces, so the whole path).
+    /// </summary>
+    private void Tracer(Vector3 from, Vector2 direction, Color color)
+    {
+        const float length = 16f, width = 3f / PixelArt.PixelsPerUnit, duration = 0.22f;
+        var dir = direction.normalized;
+        var line = TakeSprite(PixelArt.Pixel, color, SparkOrder);
+        line.transform.position = from + (Vector3)(dir * (length / 2f));
+        line.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+        line.transform.localScale = new Vector3(length, width, 1f) * PixelArt.PixelsPerUnit;
+        DOTween.Sequence().SetId(Feel.TweenId)
+            .Join(line.transform.DOScaleY(0f, duration).SetEase(Ease.InQuad))
+            .Join(line.DOFade(0f, duration).SetEase(Ease.InQuad))
+            .OnComplete(() => Release(line));
     }
 
     private void Ring(Vector3 point, Color color, float from, float to, float duration, Ease ease, bool fadeOut)
