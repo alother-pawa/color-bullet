@@ -86,18 +86,6 @@ public class PlayerController : ValidatedMonoBehaviour
         _knockBackTimer.Tick(Time.deltaTime);
         _chargeTimer.Tick(Time.deltaTime);
         BulletUpgradeTimer.Tick(Time.deltaTime);
-        
-        //if click "e" then change the color + 1
-        if (Input.GetKeyDown(KeyCode.E))
-        {
-            int nextColor = (int)_playerColor + 1;
-            if (nextColor > 2)
-            {
-                nextColor = 0;
-            }
-            
-            ChangePlayerColor((PlayerColor)nextColor);
-        }
     }
 
     private void FixedUpdate()
@@ -110,11 +98,20 @@ public class PlayerController : ValidatedMonoBehaviour
     private void SubscribeInput()
     {
         _inputReader.Fire += OnFire;
+        _inputReader.Interact += CycleColor;
     }
 
     private void UnsubscribeInput()
     {
         _inputReader.Fire -= OnFire;
+        _inputReader.Interact -= CycleColor;
+    }
+
+    /// <summary>Interact (E / gamepad north) steps through the colours: White, Orange, Purple, Red, White...</summary>
+    private void CycleColor()
+    {
+        int count = Enum.GetValues(typeof(PlayerColor)).Length;
+        ChangePlayerColor((PlayerColor)(((int)_playerColor + 1) % count));
     }
     
     private void OnFire(bool state)

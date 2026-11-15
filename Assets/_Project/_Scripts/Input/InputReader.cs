@@ -14,8 +14,9 @@ public class InputReader : ScriptableObject, IInputReader, IPlayerActions
 {
     public event UnityAction<Vector2> Move = delegate { };
     public event UnityAction<bool> Fire = delegate { };
+    public event UnityAction Interact = delegate { };
     
-    public PlayerInputActions inputActions;
+    [System.NonSerialized] public PlayerInputActions inputActions; // created on first use
     
     public Vector2 Direction => inputActions.Player.Move.ReadValue<Vector2>();
     public bool IsFirePressed => inputActions.Player.Fire.ReadValue<bool>();
@@ -52,7 +53,7 @@ public class InputReader : ScriptableObject, IInputReader, IPlayerActions
 
     public void OnInteract(InputAction.CallbackContext context)
     {
-        //nothing
+        if (context.performed) Interact?.Invoke();
     }
 
     public void OnLook(InputAction.CallbackContext context)
